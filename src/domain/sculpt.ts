@@ -98,25 +98,26 @@ function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boole
     toMesh('body', '身体', 'body', place(sphere, [1.05, 0.82, 0.96], [0, 0.7, -0.32])),
     toMesh('head', '头', 'head', place(sphere, [1.18, 1.05, 1.08], [0, 1.78, 0.2])),
   ];
+  const shell = { c: [0, 1.78, 0.2] as [number, number, number], s: [1.18, 1.05, 1.08] as [number, number, number] };
   if (kind === 'rabbit') {
-    parts.push(petalEar('ear-l', '左耳', [-0.36, 2.4, 0.08], 0.42, 1.2, 0.16, 0.3, -0.34));
-    parts.push(petalEar('ear-r', '右耳', [0.36, 2.4, 0.08], 0.42, 1.2, 0.16, -0.3, -0.34));
-    parts.push(innerEar('inner-l', '左耳心', [-0.34, 2.5, 0.16], 0.22, 0.8, 0.07, 0.3, -0.34));
-    parts.push(innerEar('inner-r', '右耳心', [0.34, 2.5, 0.16], 0.22, 0.8, 0.07, -0.3, -0.34));
+    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
+    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.26, 0.98, 0.22], 0.16, 0.28, 0.02, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.26, 0.98, 0.22], 0.16, 0.28, 0.02, 'accent'));
   } else if (kind === 'cat') {
-    parts.push(petalEar('ear-l', '左耳', [-0.7, 2.48, 0.08], 0.48, 0.58, 0.16, 0.48, -0.18));
-    parts.push(petalEar('ear-r', '右耳', [0.7, 2.48, 0.08], 0.48, 0.58, 0.16, -0.48, -0.18));
-    parts.push(innerEar('inner-l', '左耳心', [-0.64, 2.56, 0.16], 0.24, 0.34, 0.07, 0.48, -0.18));
-    parts.push(innerEar('inner-r', '右耳心', [0.64, 2.56, 0.16], 0.24, 0.34, 0.07, -0.48, -0.18));
+    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
+    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.62, 0.86, 0.22], 0.16, 0.2, 0.02, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.62, 0.86, 0.22], 0.16, 0.2, 0.02, 'accent'));
     parts.push(toMesh('tail', '尾巴', 'tail', bentTail()));
   } else {
-    parts.push(diskEar('ear-l', '左耳', [-1.02, 2.55, 0.08], 0.4, 0.42));
-    parts.push(diskEar('ear-r', '右耳', [1.02, 2.55, 0.08], 0.4, 0.42));
+    parts.push(seatedDome('ear-l', '左耳', shell, [-0.92, 0.72, -0.02], 0.4, 0.3, 0.12));
+    parts.push(seatedDome('ear-r', '右耳', shell, [0.92, 0.72, -0.02], 0.4, 0.3, 0.12));
   }
   parts.push(toMesh('snout', '鼻子', 'snout', place(uvSphere(12, 16), [0.22, 0.14, 0.14], [0, 1.58, 1.24])));
   parts.push(toMesh('mouth', '嘴', 'accent', place(uvSphere(8, 10), [0.065, 0.036, 0.04], [0, 1.42, 1.32])));
-  parts.push(cheek('cheek-l', '左脸顺', [-0.55, 1.52, 1.1]));
-  parts.push(cheek('cheek-r', '右脸顺', [0.55, 1.52, 1.1]));
+  parts.push(cheek('cheek-l', '左腮红', [-0.55, 1.52, 1.1]));
+  parts.push(cheek('cheek-r', '右腮红', [0.55, 1.52, 1.1]));
   const eyeL: [number, number, number] = [-0.36, 1.96, 1.26];
   const eyeR: [number, number, number] = [0.36, 1.96, 1.26];
   parts.push(eyePair('eye-l', '左眼', eyeL));
@@ -143,17 +144,95 @@ function cheek(id: string, name: string, at: [number, number, number]): Triangle
   return toMesh(id, name, 'cheek', place(uvSphere(10, 12), [0.2, 0.12, 0.07], at));
 }
 
-function diskEar(id: string, name: string, at: [number, number, number], radius: number, tilt: number): TriangleMesh {
-  const disk = rotZ(place(uvSphere(14, 18), [radius, radius * 0.88, radius * 0.62], [0, 0, 0]), at[0] < 0 ? tilt : -tilt);
-  return toMesh(id, name, 'ear', place(rotX(disk, -0.18), [1, 1, 1], at));
+function seatedDome(
+  id: string,
+  name: string,
+  shell: { c: [number, number, number]; s: [number, number, number] },
+  dir: [number, number, number],
+  radius: number,
+  height: number,
+  sink: number,
+  role: 'ear' | 'accent' = 'ear',
+): TriangleMesh {
+  const { at, normal } = shellPoint(shell, dir);
+  const origin: [number, number, number] = [at[0] - normal[0] * sink, at[1] - normal[1] * sink, at[2] - normal[2] * sink];
+  return toMesh(id, name, role, aimY(softDome(radius, height), normal, origin));
 }
 
-function petalEar(id: string, name: string, at: [number, number, number], width: number, height: number, depth: number, tiltZ: number, tiltX: number): TriangleMesh {
-  return toMesh(id, name, 'ear', place(rotZ(rotX(petal(width, height, depth), tiltX), tiltZ), [1, 1, 1], at));
+function seatedPetal(
+  id: string,
+  name: string,
+  role: 'ear' | 'accent',
+  shell: { c: [number, number, number]; s: [number, number, number] },
+  dir: [number, number, number],
+  width: number,
+  height: number,
+  depth: number,
+  sink: number,
+): TriangleMesh {
+  const { at, normal } = shellPoint(shell, dir);
+  const lifted: [number, number, number] = [normal[0] * 0.35, normal[1] * 0.35 + 0.9, normal[2] * 0.35];
+  const len = Math.hypot(lifted[0], lifted[1], lifted[2]) || 1;
+  const axis: [number, number, number] = [lifted[0] / len, lifted[1] / len, lifted[2] / len];
+  const origin: [number, number, number] = [at[0] - axis[0] * sink, at[1] - axis[1] * sink, at[2] - axis[2] * sink];
+  return toMesh(id, name, role, aimY(petal(width, height, depth), axis, origin));
 }
 
-function innerEar(id: string, name: string, at: [number, number, number], width: number, height: number, depth: number, tiltZ: number, tiltX: number): TriangleMesh {
-  return toMesh(id, name, 'accent', place(rotZ(rotX(petal(width, height, depth), tiltX), tiltZ), [1, 1, 1], at));
+function shellPoint(shell: { c: [number, number, number]; s: [number, number, number] }, dir: [number, number, number]) {
+  const e = [dir[0] / shell.s[0], dir[1] / shell.s[1], dir[2] / shell.s[2]];
+  const el = Math.hypot(e[0], e[1], e[2]) || 1;
+  const u = [e[0] / el, e[1] / el, e[2] / el];
+  const at: [number, number, number] = [shell.c[0] + shell.s[0] * u[0], shell.c[1] + shell.s[1] * u[1], shell.c[2] + shell.s[2] * u[2]];
+  const g = [u[0] / shell.s[0], u[1] / shell.s[1], u[2] / shell.s[2]];
+  const gl = Math.hypot(g[0], g[1], g[2]) || 1;
+  const normal: [number, number, number] = [g[0] / gl, g[1] / gl, g[2] / gl];
+  return { at, normal };
+}
+
+function aimY(raw: Raw, normal: [number, number, number], at: [number, number, number]): Raw {
+  const y: [number, number, number] = [0, 1, 0];
+  const axis: [number, number, number] = [y[1] * normal[2] - y[2] * normal[1], y[2] * normal[0] - y[0] * normal[2], y[0] * normal[1] - y[1] * normal[0]];
+  const al = Math.hypot(axis[0], axis[1], axis[2]);
+  const cos = y[0] * normal[0] + y[1] * normal[1] + y[2] * normal[2];
+  let turned = raw;
+  if (al < 1e-5) {
+    if (cos < 0) turned = mapRaw(raw, (x, py, z) => [x, -py, -z]);
+  } else {
+    const ax = [axis[0] / al, axis[1] / al, axis[2] / al];
+    turned = mapRaw(raw, (x, py, z) => {
+      const kxv: [number, number, number] = [ax[1] * z - ax[2] * py, ax[2] * x - ax[0] * z, ax[0] * py - ax[1] * x];
+      const kdv = ax[0] * x + ax[1] * py + ax[2] * z;
+      return [x * cos + kxv[0] * al + ax[0] * kdv * (1 - cos), py * cos + kxv[1] * al + ax[1] * kdv * (1 - cos), z * cos + kxv[2] * al + ax[2] * kdv * (1 - cos)];
+    });
+  }
+  return place(turned, [1, 1, 1], at);
+}
+
+function softDome(radius: number, height: number): Raw {
+  const stacks = 8;
+  const slices = 18;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const row = slices + 1;
+  for (let i = 0; i <= stacks; i++) {
+    const t = i / stacks;
+    const rad = radius * Math.cos(t * Math.PI * 0.5);
+    for (let x = 0; x <= slices; x++) {
+      const a = (x / slices) * Math.PI * 2;
+      positions.push(Math.cos(a) * rad, Math.sin(t * Math.PI * 0.5) * height, Math.sin(a) * rad);
+    }
+  }
+  for (let i = 0; i < stacks; i++) {
+    for (let x = 0; x < slices; x++) {
+      const a = i * row + x;
+      const b = a + row;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const base = positions.length / 3;
+  positions.push(0, height * 0.04, 0);
+  for (let x = 0; x < slices; x++) indices.push(base, x + 1, x);
+  return { positions, indices };
 }
 
 function charmLoop(at: [number, number, number]): TriangleMesh {
@@ -199,12 +278,6 @@ function rotX(raw: Raw, angle: number): Raw {
   return mapRaw(raw, (x, y, z) => [x, y * c - z * s, y * s + z * c]);
 }
 
-function rotZ(raw: Raw, angle: number): Raw {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return mapRaw(raw, (x, y, z) => [x * c - y * s, x * s + y * c, z]);
-}
-
 function mapRaw(raw: Raw, fn: (x: number, y: number, z: number) => [number, number, number]): Raw {
   const positions: number[] = [];
   for (let i = 0; i < raw.positions.length; i += 3) {
@@ -221,10 +294,10 @@ function bentTail(): Raw {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const lift = Math.sin(t * Math.PI);
-    const cx = 0.22 + t * 0.7;
-    const cy = 0.55 + lift * 0.7;
-    const cz = -0.62 - t * 0.7;
-    const rad = 0.14 * (1 - t * 0.4);
+    const cx = 0.08 + t * 0.62;
+    const cy = 0.42 + lift * 0.62;
+    const cz = -0.78 - t * 0.42;
+    const rad = 0.3 * (1 - t * 0.42);
     for (let j = 0; j <= sides; j++) {
       const v = (j / sides) * Math.PI * 2;
       positions.push(cx + Math.cos(v) * rad, cy + Math.sin(v) * rad * 0.82, cz);
@@ -249,10 +322,10 @@ function strapBand() {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const ang = Math.PI * t;
-    const cx = Math.cos(ang) * 1.05;
-    const cy = 1.25 + Math.sin(ang) * 1.35;
-    const cz = -0.62;
-    const rad = 0.075;
+    const cx = Math.cos(ang) * 0.72;
+    const cy = 0.92 + Math.sin(ang) * 1.58;
+    const cz = -0.22;
+    const rad = 0.11;
     for (let j = 0; j <= sides; j++) {
       const v = (j / sides) * Math.PI * 2;
       positions.push(cx + Math.cos(v) * rad, cy + Math.sin(v) * rad, cz + Math.sin(v) * rad * 0.55);
@@ -295,10 +368,11 @@ function bagParts(ears: boolean, charm: boolean): TriangleMesh[] {
     toMesh('strap', '包带', 'strap', strapBand()),
   ];
   if (ears) {
-    parts.push(petalEar('ear-l', '左耳', [-0.46, 1.55, 0.12], 0.55, 0.98, 0.18, 0.42, -0.18));
-    parts.push(petalEar('ear-r', '右耳', [0.46, 1.55, 0.12], 0.55, 0.98, 0.18, -0.42, -0.18));
-    parts.push(innerEar('inner-l', '左耳心', [-0.42, 1.68, 0.2], 0.3, 0.62, 0.08, 0.42, -0.18));
-    parts.push(innerEar('inner-r', '右耳心', [0.42, 1.68, 0.2], 0.3, 0.62, 0.08, -0.42, -0.18));
+    const shell = { c: [0, 1.02, 0] as [number, number, number], s: [1.28, 1.16, 0.9] as [number, number, number] };
+    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
+    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.32, 0.96, 0.36], 0.18, 0.22, 0.0, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.32, 0.96, 0.36], 0.18, 0.22, 0.0, 'accent'));
   }
   if (charm) parts.push(charmLoop([0, 2.12, 0]));
   return parts;

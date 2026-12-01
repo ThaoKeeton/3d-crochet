@@ -386,6 +386,7 @@ function SculptPart({ part, color, selected, bias, onPick }: { part: TriangleMes
         clearcoatRoughness={0.6}
         emissive={selected ? '#c48b7c' : '#000000'}
         emissiveIntensity={selected ? 0.16 : 0}
+        side={THREE.DoubleSide}
         polygonOffset
         polygonOffsetFactor={bias}
         polygonOffsetUnits={1}

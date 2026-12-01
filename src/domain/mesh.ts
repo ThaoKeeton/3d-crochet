@@ -32,23 +32,30 @@ interface RawMesh {
 }
 
 export function uvSphere(stacks = 12, slices = 16): RawMesh {
-  const positions: number[] = [];
+  const positions: number[] = [0, 1, 0];
   const indices: number[] = [];
-  for (let y = 0; y <= stacks; y++) {
+  for (let y = 1; y < stacks; y++) {
     const phi = (y / stacks) * Math.PI;
-    for (let x = 0; x <= slices; x++) {
+    for (let x = 0; x < slices; x++) {
       const theta = (x / slices) * Math.PI * 2;
       positions.push(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
     }
   }
-  const row = slices + 1;
-  for (let y = 0; y < stacks; y++) {
+  const south = positions.length / 3;
+  positions.push(0, -1, 0);
+  const ring = (y: number) => 1 + (y - 1) * slices;
+  for (let x = 0; x < slices; x++) indices.push(0, ring(1) + ((x + 1) % slices), ring(1) + x);
+  for (let y = 1; y < stacks - 1; y++) {
     for (let x = 0; x < slices; x++) {
-      const a = y * row + x;
-      const b = a + row;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      const a = ring(y) + x;
+      const b = ring(y) + ((x + 1) % slices);
+      const c = ring(y + 1) + x;
+      const d = ring(y + 1) + ((x + 1) % slices);
+      indices.push(a, c, b, b, c, d);
     }
   }
+  const last = ring(stacks - 1);
+  for (let x = 0; x < slices; x++) indices.push(last + x, south, last + ((x + 1) % slices));
   return { positions, indices };
 }
 
