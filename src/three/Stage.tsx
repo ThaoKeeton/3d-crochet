@@ -323,14 +323,40 @@ function SculptBody({ world, radial }: { world: Extract<World, { kind: 'sculpt' 
   }
   return (
     <group scale={world.sizeCm}>
-      {world.parts.map((part) => (
-        <SculptPart key={part.id} part={part} color={world.colors[part.id] || '#c4624a'} selected={world.selected === part.id} onPick={() => setSelected(part.id)} />
+      {world.parts.map((part, index) => (
+        <SculptPart
+          key={part.id}
+          part={part}
+          color={world.colors[part.id] || '#c4624a'}
+          selected={world.selected === part.id}
+          bias={depthBias(part.role, index)}
+          onPick={() => setSelected(part.role === 'highlight' ? part.id.replace('glint', 'eye') : part.id)}
+        />
       ))}
     </group>
   );
 }
 
-function SculptPart({ part, color, selected, onPick }: { part: TriangleMesh; color: string; selected: boolean; onPick: () => void }) {
+function depthBias(role: TriangleMesh['role'], index: number): number {
+  const byRole: Partial<Record<TriangleMesh['role'], number>> = {
+    body: 6,
+    head: 2,
+    strap: 1,
+    tail: 0,
+    ear: -1,
+    loop: -1,
+    scarf: -1,
+    hat: -1,
+    snout: -3,
+    cheek: -4,
+    accent: -5,
+    eye: -7,
+    highlight: -9,
+  };
+  return (byRole[role] ?? 0) - index * 0.02;
+}
+
+function SculptPart({ part, color, selected, bias, onPick }: { part: TriangleMesh; color: string; selected: boolean; bias: number; onPick: () => void }) {
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
@@ -339,15 +365,31 @@ function SculptPart({ part, color, selected, onPick }: { part: TriangleMesh; col
     return geo;
   }, [part]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const glossy = part.role === 'eye' || part.role === 'highlight';
   return (
     <mesh
       geometry={geometry}
+      castShadow
       onClick={(event) => {
         event.stopPropagation();
         onPick();
       }}
     >
-      <meshStandardMaterial color={color} roughness={0.62} metalness={0.02} emissive={selected ? '#5a2e24' : '#000000'} emissiveIntensity={selected ? 0.22 : 0} />
+      <meshPhysicalMaterial
+        color={color}
+        roughness={glossy ? 0.32 : 0.92}
+        metalness={0}
+        sheen={glossy ? 0.08 : 0.48}
+        sheenRoughness={glossy ? 0.24 : 0.55}
+        sheenColor="#fff7f2"
+        clearcoat={glossy ? 0.22 : 0}
+        clearcoatRoughness={0.6}
+        emissive={selected ? '#c48b7c' : '#000000'}
+        emissiveIntensity={selected ? 0.16 : 0}
+        polygonOffset
+        polygonOffsetFactor={bias}
+        polygonOffsetUnits={1}
+      />
     </mesh>
   );
 }
@@ -699,8 +741,9 @@ function CameraRig() {
     const pose = desiredPose(world, cameraMode);
     const wide = size.width >= 980;
     const nudge = wide ? Math.min(3.2, size.width * 0.0016) : 0;
+    const drop = wide ? 0 : world.kind === 'sculpt' ? 0.12 : 0.8;
     goalPos.current.set(pose.position[0] + nudge, pose.position[1], pose.position[2]);
-    goalTgt.current.set(pose.target[0] + nudge, pose.target[1] - (wide ? 0 : 0.8), pose.target[2]);
+    goalTgt.current.set(pose.target[0] + nudge, pose.target[1] - drop, pose.target[2]);
     if (dragging.current || userOwned.current) return;
     const ctl = controls as { target?: THREE.Vector3; update?: () => void } | null;
     const gap = camera.position.distanceTo(goalPos.current);
@@ -718,7 +761,7 @@ function CameraRig() {
 function desiredPose(world: World, mode: CameraMode): { position: Vec3; target: Vec3; focus: Vec3 } {
   if (world.kind === 'sculpt') {
     const box = sculptBounds(world);
-    const posed = overviewPose(box.center, Math.max(box.size, 4) * 1.85);
+    const posed = overviewPose(box.center, Math.max(box.size, 4) * (world.view === 'yarn' ? 1.48 : 1.32));
     const pull = mode === 'hook' ? 0.62 : mode === 'follow' ? 0.8 : 1;
     return { position: lerpVec(posed.target, posed.camera, pull), target: posed.target, focus: posed.target };
   }

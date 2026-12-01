@@ -182,7 +182,8 @@ for (let i = 1; i < shaped.length; i++) {
 const plan = crochetize(spoken.parts, spoken.palettes[0].colors, 12, 4);
 assert(plan.rounds[0]?.line.includes('魔法环'), plan.rounds[0]?.line ?? 'no round');
 assert(plan.pattern.includes('短针'), 'pattern names the stitch');
-assert(plan.graphs.length === spoken.parts.length, 'each part becomes yarn');
+const crocheted = spoken.parts.filter((part) => part.role !== 'highlight');
+assert(plan.graphs.length === crocheted.length, 'each crocheted part becomes yarn');
 let previousPart = '';
 let previousCount = 0;
 for (const round of plan.rounds) {

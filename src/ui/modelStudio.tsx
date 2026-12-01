@@ -64,6 +64,13 @@ export function ModelStudio() {
     if (next > 1 && !model) return;
     if (next === 3) setView('yarn');
     else if (view === 'yarn') setView('mesh');
+    if (next === 2 && model) {
+      const alive = model.parts.find((part) => part.id === selected && part.role !== 'highlight');
+      if (!alive) {
+        const fallback = model.parts.find((part) => part.role !== 'highlight');
+        if (fallback) setSelected(fallback.id);
+      }
+    }
     setStep(next);
   };
 
@@ -121,7 +128,15 @@ export function ModelStudio() {
     setColors(colorsOf(model.palettes[index]));
   };
 
-  const current = model?.parts.find((part) => part.id === selected) ?? null;
+  const current = (() => {
+    if (!model) return null;
+    const part = model.parts.find((item) => item.id === selected);
+    if (part?.role === 'highlight') {
+      const eye = model.parts.find((item) => item.id === part.id.replace('glint', 'eye'));
+      return eye ?? model.parts.find((item) => item.role !== 'highlight') ?? null;
+    }
+    return part ?? null;
+  })();
 
   const copyPattern = () => {
     if (!plan) return;
@@ -142,7 +157,7 @@ export function ModelStudio() {
   const stitchTotal = plan ? plan.rounds.reduce((sum, round) => sum + round.count, 0) : 0;
 
   return (
-    <div className="work">
+    <div className={`work${step === 2 ? ' docked' : ''}`}>
       {!model && stageEl && createPortal(<p className="empty-hint">说出一个想法，或上传模型</p>, stageEl)}
       {step === 3 &&
         stageEl &&
@@ -204,30 +219,6 @@ export function ModelStudio() {
                 })}
               </div>
             </section>
-            <section className="block">
-              <h2>微调细节</h2>
-              <label className="metric">高度 {sizeCm} cm<input type="range" min={6} max={24} value={sizeCm} onChange={(event) => setSizeCm(Number(event.target.value))} /></label>
-              <div className="chips">
-                {[[3, '细'], [4, '中'], [5, '粗']].map(([mm, label]) => (
-                  <button key={label} className={yarnMm === mm ? 'on' : ''} onClick={() => setYarnMm(Number(mm))}>{label} {mm}mm</button>
-                ))}
-              </div>
-              <div className="part-flow">
-                {model.parts.filter((part) => part.role !== 'highlight').map((part) => (
-                  <button key={part.id} className={`part-chip${part.id === selected ? ' on' : ''}`} onClick={() => setSelected(selected === part.id ? null : part.id)}>
-                    <i style={{ background: colors[part.id] }} />
-                    {part.name}
-                  </button>
-                ))}
-              </div>
-              {current && current.role !== 'highlight' && (
-                <div className="swatches scroll-x" aria-label="这一块的颜色">
-                  {QUICK.map((hex) => (
-                    <button type="button" key={hex} className={colors[current.id]?.toLowerCase() === hex ? 'on' : ''} style={{ background: hex }} onClick={() => setColors((prev) => ({ ...prev, [current.id]: hex }))} />
-                  ))}
-                </div>
-              )}
-            </section>
           </>
         )}
         {step === 3 && plan && (
@@ -255,6 +246,33 @@ export function ModelStudio() {
         )}
         {notice && <p className="nudge">{notice}</p>}
       </div>
+      {step === 2 && model && (
+        <div className="color-dock">
+          <div className="part-flow">
+            {model.parts.filter((part) => part.role !== 'highlight').map((part) => (
+              <button key={part.id} className={`part-chip${part.id === current?.id ? ' on' : ''}`} onClick={() => setSelected(part.id)}>
+                <i style={{ background: colors[part.id] }} />
+                {part.name}
+              </button>
+            ))}
+          </div>
+          {current && (
+            <div className="swatches scroll-x" aria-label="这一块的颜色">
+              {QUICK.map((hex) => (
+                <button type="button" key={hex} className={colors[current.id]?.toLowerCase() === hex ? 'on' : ''} style={{ background: hex }} onClick={() => setColors((prev) => ({ ...prev, [current.id]: hex }))} />
+              ))}
+            </div>
+          )}
+          <div className="tune-row">
+            <label className="metric">高度 {sizeCm} cm<input type="range" min={6} max={24} value={sizeCm} onChange={(event) => setSizeCm(Number(event.target.value))} /></label>
+            <div className="chips">
+              {[[3, '细'], [4, '中'], [5, '粗']].map(([mm, label]) => (
+                <button key={label} className={yarnMm === mm ? 'on' : ''} onClick={() => setYarnMm(Number(mm))}>{label} {mm}mm</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <footer className="work-foot">
         {step === 1 && (
           <>

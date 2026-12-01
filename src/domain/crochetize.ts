@@ -27,6 +27,7 @@ export function crochetize(parts: TriangleMesh[], colors: Record<string, string>
   const graphs: CrochetPlan['graphs'] = [];
   let previousColor = '';
   for (const part of sized) {
+    if (part.role === 'highlight') continue;
     const color = colors[part.id] || '#c4624a';
     const counts = countsFor(part, rowH);
     let previous: number | null = null;
@@ -56,7 +57,8 @@ export function crochetize(parts: TriangleMesh[], colors: Record<string, string>
 function countsFor(part: TriangleMesh, rowH: number): number[] {
   const span = partSpan(part);
   if (part.role === 'strap' || part.role === 'loop' || part.role === 'scarf') return bandCounts(span, rowH);
-  if (part.role === 'eye') return [6, 6];
+  if (part.role === 'eye' || part.role === 'cheek') return [6, 6];
+  if (part.role === 'accent' && span < 1.4) return [6];
   return sphereCounts(span, rowH);
 }
 
@@ -179,7 +181,7 @@ function writePattern(parts: TriangleMesh[], rounds: CrochetRound[], sizeCm: num
     lines.push(`圈 ${round.round}  ${round.line}`);
   }
   lines.push('', '缝合');
-  const names = parts.map((part) => part.name);
+  const names = parts.filter((part) => part.role !== 'highlight').map((part) => part.name);
   if (names.length > 1) lines.push(`组装顺序：先钩${names[0]}，再钩${names.slice(1).join('、')}。把它们缝到${names[0]}上，挂环缝在头顶，线头藏进织物。`);
   else lines.push('收针收口，线头藏进织物。');
   lines.push(`线长大约 ${Math.max(1, Math.round(lengthCm / 100))} 米，含少量线头。`);
