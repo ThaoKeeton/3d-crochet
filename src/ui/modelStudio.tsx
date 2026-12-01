@@ -174,7 +174,7 @@ export function ModelStudio() {
                 <button className="primary" type="submit" disabled={busy}>{busy ? '生成中' : '生成'}</button>
               </form>
               <div className="chips">
-                {EXAMPLES.map((example) => (
+                {EXAMPLES.filter((example) => example !== prompt.trim()).map((example) => (
                   <button key={example} onClick={() => { setPrompt(example); void generate(example); }}>{example}</button>
                 ))}
               </div>
@@ -206,27 +206,27 @@ export function ModelStudio() {
             </section>
             <section className="block">
               <h2>微调细节</h2>
-              <div className="part-flow">
-                {model.parts.map((part) => (
-                  <button key={part.id} className={`part-chip${part.id === selected ? ' on' : ''}`} onClick={() => setSelected(selected === part.id ? null : part.id)}>
-                    <i style={{ background: colors[part.id] }} />
-                    {part.name}
-                  </button>
-                ))}
-              </div>
-              {current && (
-                <div className="swatches" aria-label="这一块的颜色">
-                  {QUICK.map((hex) => (
-                    <button type="button" key={hex} className={colors[current.id]?.toLowerCase() === hex ? 'on' : ''} style={{ background: hex }} onClick={() => setColors((prev) => ({ ...prev, [current.id]: hex }))} />
-                  ))}
-                </div>
-              )}
               <label className="metric">高度 {sizeCm} cm<input type="range" min={6} max={24} value={sizeCm} onChange={(event) => setSizeCm(Number(event.target.value))} /></label>
               <div className="chips">
                 {[[3, '细'], [4, '中'], [5, '粗']].map(([mm, label]) => (
                   <button key={label} className={yarnMm === mm ? 'on' : ''} onClick={() => setYarnMm(Number(mm))}>{label} {mm}mm</button>
                 ))}
               </div>
+              <div className="part-flow">
+                {model.parts.filter((part) => part.role !== 'highlight').map((part) => (
+                  <button key={part.id} className={`part-chip${part.id === selected ? ' on' : ''}`} onClick={() => setSelected(selected === part.id ? null : part.id)}>
+                    <i style={{ background: colors[part.id] }} />
+                    {part.name}
+                  </button>
+                ))}
+              </div>
+              {current && current.role !== 'highlight' && (
+                <div className="swatches scroll-x" aria-label="这一块的颜色">
+                  {QUICK.map((hex) => (
+                    <button type="button" key={hex} className={colors[current.id]?.toLowerCase() === hex ? 'on' : ''} style={{ background: hex }} onClick={() => setColors((prev) => ({ ...prev, [current.id]: hex }))} />
+                  ))}
+                </div>
+              )}
             </section>
           </>
         )}
@@ -258,7 +258,7 @@ export function ModelStudio() {
       <footer className="work-foot">
         {step === 1 && (
           <>
-            <button className="primary" disabled={!model} onClick={() => openStep(2)}>下一步 · 配颜色</button>
+            <button className="primary" disabled={!model} onClick={() => openStep(2)}>{model ? '下一步 · 配颜色' : '先生成或导入'}</button>
             {model && <button className="texty" onClick={() => downloadStl(model, sizeCm)}>导出 STL</button>}
           </>
         )}

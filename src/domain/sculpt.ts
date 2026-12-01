@@ -104,18 +104,29 @@ function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boole
     parts.push(ear('ear-r', '右耳', [0.34, 2.52, -0.04], 0.18, 0.28));
     parts.push(toMesh('tail', '尾巴', 'tail', place(sphere, [0.16, 0.16, 0.38], [0.55, 0.9, -0.28])));
   } else {
-    parts.push(ear('ear-l', '左耳', [-0.42, 2.48, -0.06], 0.26, 0.24));
-    parts.push(ear('ear-r', '右耳', [0.42, 2.48, -0.06], 0.26, 0.24));
+    parts.push(ear('ear-l', '左耳', [-0.38, 2.62, -0.12], 0.22, 0.2));
+    parts.push(ear('ear-r', '右耳', [0.38, 2.62, -0.12], 0.22, 0.2));
   }
-  parts.push(toMesh('snout', '鼻子', 'snout', place(sphere, [0.2, 0.16, 0.16], [0, 1.78, 0.62])));
-  parts.push(toMesh('eye-l', '左眼', 'eye', place(sphere, [0.07, 0.08, 0.05], [-0.22, 1.98, 0.62])));
-  parts.push(toMesh('eye-r', '右眼', 'eye', place(sphere, [0.07, 0.08, 0.05], [0.22, 1.98, 0.62])));
+    parts.push(toMesh('snout', '鼻子', 'snout', place(sphere, [0.16, 0.12, 0.12], [0, 1.72, 0.58])));
+    parts.push(toMesh('mouth', '嘴', 'accent', place(sphere, [0.05, 0.025, 0.04], [0, 1.6, 0.66])));
+    parts.push(eyePair('eye-l', '左眼', [-0.2, 1.9, 0.58]));
+    parts.push(eyePair('eye-r', '右眼', [0.2, 1.9, 0.58]));
+    parts.push(glint('glint-l', [-0.2, 1.9, 0.58]));
+    parts.push(glint('glint-r', [0.2, 1.9, 0.58]));
   if (hat) parts.push(toMesh('hat', '帽子', 'hat', place(uvCone(1, 0.7, 16), [0.62, 0.42, 0.62], [0, 2.48, 0])));
   if (scarf) parts.push(scarfMesh());
   if (flame) parts.push(toMesh('flame', '火焰', 'flame', place(uvCone(1, 0.45, 12), [0.28, 0.5, 0.28], [0.78, 1.55, 0.15])));
   if (moon) parts.push(toMesh('moon', '星球', 'planet', place(sphere, [0.22, 0.22, 0.22], [0.95, 2.15, 0.1])));
-  if (charm) parts.push(toMesh('loop', '挂环', 'loop', place(uvTorus(0.13, 0.04, 16, 8), [1, 0.85, 1], [0, 2.58, -0.02])));
+  if (charm) parts.push(toMesh('loop', '挂环', 'loop', place(uvTorus(0.11, 0.035, 16, 8), [1, 0.7, 1], [0, 2.68, -0.1])));
   return parts;
+}
+
+function eyePair(id: string, name: string, at: [number, number, number]): TriangleMesh {
+  return toMesh(id, name, 'eye', place(uvSphere(8, 10), [0.05, 0.055, 0.035], at));
+}
+
+function glint(id: string, at: [number, number, number]): TriangleMesh {
+  return toMesh(id, '高光', 'highlight', place(uvSphere(6, 8), [0.016, 0.016, 0.01], [at[0] + 0.016, at[1] + 0.018, at[2] + 0.028]));
 }
 
 function ear(id: string, name: string, at: [number, number, number], rx: number, ry: number): TriangleMesh {
@@ -211,7 +222,9 @@ const SECONDARY: PartRole[] = ['ear', 'limb', 'tail', 'hat', 'scarf', 'flame', '
 function paint(parts: TriangleMesh[], primary: string, secondary: string, snout: string): Record<string, string> {
   const colors: Record<string, string> = {};
   for (const part of parts) {
-    if (part.role === 'eye') colors[part.id] = '#6b4b43';
+    if (part.role === 'highlight') colors[part.id] = '#fffaf6';
+    else if (part.role === 'eye') colors[part.id] = '#5c4038';
+    else if (part.role === 'accent') colors[part.id] = '#c45d52';
     else if (part.role === 'loop') colors[part.id] = primary;
     else if (part.role === 'snout') colors[part.id] = snout;
     else if (PRIMARY.includes(part.role)) colors[part.id] = primary;
