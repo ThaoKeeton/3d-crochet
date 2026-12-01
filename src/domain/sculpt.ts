@@ -93,31 +93,59 @@ function buildSubject(subject: Subject, prompt: string): TriangleMesh[] {
 function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boolean, scarf: boolean, flame: boolean, moon: boolean): TriangleMesh[] {
   const sphere = uvSphere(10, 14);
   const parts: TriangleMesh[] = [
-    toMesh('body', '身体', 'body', place(sphere, [1.12, 1.02, 1.02], [0, 0.98, 0])),
-    toMesh('head', '头', 'head', place(sphere, [0.78, 0.74, 0.76], [0, 1.98, 0.06])),
+    toMesh('body', '身体', 'body', place(sphere, [1.05, 0.98, 1.0], [0, 0.95, 0])),
+    toMesh('head', '头', 'head', place(sphere, [0.82, 0.78, 0.8], [0, 1.92, 0.04])),
   ];
   if (kind === 'rabbit') {
-    parts.push(ear('ear-l', '左耳', [-0.26, 2.72, -0.02], 0.16, 0.55));
-    parts.push(ear('ear-r', '右耳', [0.26, 2.72, -0.02], 0.16, 0.55));
+    parts.push(ear('ear-l', '左耳', [-0.22, 2.55, -0.02], 0.14, 0.62));
+    parts.push(ear('ear-r', '右耳', [0.22, 2.55, -0.02], 0.14, 0.62));
   } else if (kind === 'cat') {
-    parts.push(ear('ear-l', '左耳', [-0.32, 2.58, -0.04], 0.16, 0.26));
-    parts.push(ear('ear-r', '右耳', [0.32, 2.58, -0.04], 0.16, 0.26));
-    parts.push(toMesh('tail', '尾巴', 'tail', place(sphere, [0.14, 0.14, 0.42], [0.62, 0.95, -0.2])));
+    parts.push(ear('ear-l', '左耳', [-0.34, 2.52, -0.04], 0.18, 0.28));
+    parts.push(ear('ear-r', '右耳', [0.34, 2.52, -0.04], 0.18, 0.28));
+    parts.push(toMesh('tail', '尾巴', 'tail', place(sphere, [0.16, 0.16, 0.38], [0.55, 0.9, -0.28])));
   } else {
-    parts.push(ear('ear-l', '左耳', [-0.34, 2.78, 0], 0.22, 0.2));
-    parts.push(ear('ear-r', '右耳', [0.34, 2.78, 0], 0.22, 0.2));
+    parts.push(ear('ear-l', '左耳', [-0.42, 2.48, -0.06], 0.26, 0.24));
+    parts.push(ear('ear-r', '右耳', [0.42, 2.48, -0.06], 0.26, 0.24));
   }
-  parts.push(toMesh('snout', '鼻子', 'snout', place(sphere, [0.16, 0.13, 0.14], [0, 1.86, 0.58])));
+  parts.push(toMesh('snout', '鼻子', 'snout', place(sphere, [0.2, 0.16, 0.16], [0, 1.78, 0.62])));
+  parts.push(toMesh('eye-l', '左眼', 'eye', place(sphere, [0.07, 0.08, 0.05], [-0.22, 1.98, 0.62])));
+  parts.push(toMesh('eye-r', '右眼', 'eye', place(sphere, [0.07, 0.08, 0.05], [0.22, 1.98, 0.62])));
   if (hat) parts.push(toMesh('hat', '帽子', 'hat', place(uvCone(1, 0.7, 16), [0.62, 0.42, 0.62], [0, 2.48, 0])));
   if (scarf) parts.push(scarfMesh());
   if (flame) parts.push(toMesh('flame', '火焰', 'flame', place(uvCone(1, 0.45, 12), [0.28, 0.5, 0.28], [0.78, 1.55, 0.15])));
   if (moon) parts.push(toMesh('moon', '星球', 'planet', place(sphere, [0.22, 0.22, 0.22], [0.95, 2.15, 0.1])));
-  if (charm) parts.push(toMesh('loop', '挂环', 'loop', place(uvTorus(0.18, 0.045, 18, 8), [1, 1, 1], [0, 2.82, 0])));
+  if (charm) parts.push(toMesh('loop', '挂环', 'loop', place(uvTorus(0.13, 0.04, 16, 8), [1, 0.85, 1], [0, 2.58, -0.02])));
   return parts;
 }
 
 function ear(id: string, name: string, at: [number, number, number], rx: number, ry: number): TriangleMesh {
   return toMesh(id, name, 'ear', place(uvSphere(8, 10), [rx, ry, rx * 0.7], at));
+}
+
+function strapBand() {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const steps = 18;
+  const sides = 6;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = Math.PI * 0.15 + t * Math.PI * 0.7;
+    const cx = Math.sin(a) * 0.15;
+    const cy = 1.55 + Math.cos(a) * 0.95;
+    for (let j = 0; j <= sides; j++) {
+      const v = (j / sides) * Math.PI * 2;
+      positions.push(cx + Math.cos(v) * 0.07, cy, Math.sin(a) * 0.02 + Math.sin(v) * 0.07);
+    }
+  }
+  const row = sides + 1;
+  for (let i = 0; i < steps; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = i * row + j;
+      const b = a + row;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return { positions, indices };
 }
 
 function scarfMesh(): TriangleMesh {
@@ -140,14 +168,14 @@ function scarfMesh(): TriangleMesh {
 }
 
 function bagParts(ears: boolean, charm: boolean): TriangleMesh[] {
-  const sphere = uvSphere(12, 16);
+  const sphere = uvSphere(14, 18);
   const parts: TriangleMesh[] = [
-    toMesh('body', '包身', 'body', place(sphere, [1.15, 0.95, 0.72], [0, 1.05, 0])),
-    toMesh('strap', '包带', 'strap', place(uvTorus(0.85, 0.08, 20, 8), [1, 0.72, 1], [0, 2.15, 0])),
+    toMesh('body', '包身', 'body', place(sphere, [1.2, 1.05, 0.78], [0, 1.02, 0])),
+    toMesh('strap', '包带', 'strap', strapBand()),
   ];
   if (ears) {
-    parts.push(ear('ear-l', '左耳', [-0.38, 1.72, 0.02], 0.16, 0.42));
-    parts.push(ear('ear-r', '右耳', [0.38, 1.72, 0.02], 0.16, 0.42));
+    parts.push(ear('ear-l', '左耳', [-0.28, 1.95, 0.05], 0.13, 0.5));
+    parts.push(ear('ear-r', '右耳', [0.28, 1.95, 0.05], 0.13, 0.5));
   }
   if (charm) parts.push(toMesh('loop', '挂环', 'loop', place(uvTorus(0.16, 0.04, 14, 8), [1, 1, 1], [0, 2.15, 0])));
   return parts;
@@ -178,12 +206,14 @@ function mentionedColors(prompt: string): { label: string; hex: string }[] {
 }
 
 const PRIMARY: PartRole[] = ['body', 'head', 'base'];
-const SECONDARY: PartRole[] = ['ear', 'limb', 'tail', 'hat', 'scarf', 'flame', 'planet', 'strap', 'accent', 'loop', 'top'];
+const SECONDARY: PartRole[] = ['ear', 'limb', 'tail', 'hat', 'scarf', 'flame', 'planet', 'strap', 'accent', 'top'];
 
 function paint(parts: TriangleMesh[], primary: string, secondary: string, snout: string): Record<string, string> {
   const colors: Record<string, string> = {};
   for (const part of parts) {
-    if (part.role === 'snout') colors[part.id] = snout;
+    if (part.role === 'eye') colors[part.id] = '#6b4b43';
+    else if (part.role === 'loop') colors[part.id] = primary;
+    else if (part.role === 'snout') colors[part.id] = snout;
     else if (PRIMARY.includes(part.role)) colors[part.id] = primary;
     else if (SECONDARY.includes(part.role)) colors[part.id] = secondary;
     else colors[part.id] = primary;

@@ -4,6 +4,7 @@ export type PartRole =
   | 'ear'
   | 'limb'
   | 'snout'
+  | 'eye'
   | 'tail'
   | 'hat'
   | 'scarf'

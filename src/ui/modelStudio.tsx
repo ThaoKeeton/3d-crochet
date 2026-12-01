@@ -29,7 +29,10 @@ export function ModelStudio() {
   const plan = useMemo(() => (model && view === 'yarn' ? crochetize(model.parts, colors, sizeCm, yarnMm) : null), [model, colors, sizeCm, yarnMm, view]);
 
   useEffect(() => {
-    if (!model) return;
+    if (!model) {
+      setWorld({ kind: 'sculpt', parts: [], colors: {}, view: 'mesh', yarns: [], selected: null, sizeCm, yarnMm });
+      return;
+    }
     setWorld({
       kind: 'sculpt',
       parts: model.parts,
@@ -140,6 +143,7 @@ export function ModelStudio() {
 
   return (
     <div className="work">
+      {!model && stageEl && createPortal(<p className="empty-hint">说出一个想法，或上传模型</p>, stageEl)}
       {step === 3 &&
         stageEl &&
         createPortal(
@@ -238,12 +242,14 @@ export function ModelStudio() {
             </section>
             <section className="block">
               <h2>中文图解</h2>
+              <div className="pattern-scroll">
               {groups.map((group) => (
                 <div key={group.name} className="pattern-part">
                   <strong><i style={{ background: group.color }} />{group.name}</strong>
                   {group.lines.map((line) => <p key={line}>{line}</p>)}
                 </div>
               ))}
+              </div>
             </section>
           </>
         )}

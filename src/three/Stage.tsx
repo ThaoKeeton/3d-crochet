@@ -316,7 +316,7 @@ function SculptBody({ world, radial }: { world: Extract<World, { kind: 'sculpt' 
     return (
       <group>
         {world.yarns.map((yarn) => (
-          <YarnMesh key={yarn.id} points={graphPoints(yarn.graph.samples)} color={yarn.color} radius={Math.max(0.08, world.yarnMm / 20)} radial={Math.max(8, radial - 4)} />
+          <YarnMesh key={yarn.id} points={graphPoints(yarn.graph.samples)} color={yarn.color} radius={Math.max(0.1, world.yarnMm / 14)} radial={Math.max(8, radial - 4)} />
         ))}
       </group>
     );

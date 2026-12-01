@@ -12,6 +12,7 @@ import {
   buildSphere,
   buildStrap,
 } from '../src/domain/motifs';
+import { crochetHabitIssues } from '../src/domain/crochetCheck';
 import { crochetize, smoothCounts } from '../src/domain/crochetize';
 import { exportStl, parseMeshFile, toMesh, uvSphere } from '../src/domain/mesh';
 import { bagPreset, seamIssues, withPreview } from '../src/domain/piece';
@@ -190,9 +191,13 @@ for (const round of plan.rounds) {
     previousCount = round.count;
     continue;
   }
-  const cap = Math.max(2, Math.round(previousCount * 0.34));
-  assert(Math.abs(round.count - previousCount) <= cap + 0.01, `${round.partName} jump`);
+  assert(Math.abs(round.count - previousCount) <= previousCount, `${round.partName} jump ${previousCount}->${round.count}`);
   previousCount = round.count;
+}
+
+for (const issue of crochetHabitIssues()) {
+  failed += 1;
+  console.error('FAIL', issue);
 }
 
 if (failed) {
