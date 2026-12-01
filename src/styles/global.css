@@ -40,7 +40,7 @@ p { margin: 0.3rem 0; }
 .app {
   height: 100dvh;
   overflow: hidden;
-  background: #f6f1eb;
+  background: #efe4da;
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: auto 210px minmax(0, 1fr) auto;
@@ -51,7 +51,7 @@ p { margin: 0.3rem 0; }
     "nav";
 }
 .topbar { grid-area: top; }
-.stage { grid-area: stage; position: relative; min-height: 0; background: #f6f1eb; }
+.stage { grid-area: stage; position: relative; min-height: 0; background: #efe4da; }
 .sheet { grid-area: sheet; }
 .nav { grid-area: nav; }
 .stage canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; }

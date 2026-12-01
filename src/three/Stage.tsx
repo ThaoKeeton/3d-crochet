@@ -339,8 +339,8 @@ function SculptBody({ world, radial }: { world: Extract<World, { kind: 'sculpt' 
 
 function depthBias(role: TriangleMesh['role'], index: number): number {
   const byRole: Partial<Record<TriangleMesh['role'], number>> = {
-    body: 6,
-    head: 2,
+    body: 0,
+    head: 0,
     strap: 1,
     tail: 0,
     ear: -1,
@@ -361,7 +361,8 @@ function SculptPart({ part, color, selected, bias, onPick }: { part: TriangleMes
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
     geo.setIndex(new THREE.BufferAttribute(part.indices, 1));
-    geo.computeVertexNormals();
+    if (part.normals) geo.setAttribute('normal', new THREE.BufferAttribute(part.normals, 3));
+    else geo.computeVertexNormals();
     return geo;
   }, [part]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -821,8 +822,8 @@ function Studio() {
   return (
     <>
       <PerformanceMonitor flipflops={2} onDecline={() => setQuality('low')} onIncline={() => setQuality('high')} />
-      <color attach="background" args={['#f6f1eb']} />
-      <fog attach="fog" args={['#f6f1eb', 56, 140]} />
+      <color attach="background" args={['#efe4da']} />
+      <fog attach="fog" args={['#efe4da', 56, 140]} />
       <hemisphereLight args={['#fffaf6', '#f0e4da', 0.78]} />
       <directionalLight
         ref={(light) => {
@@ -852,7 +853,7 @@ function Studio() {
       )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
         <circleGeometry args={[24, 72]} />
-        <meshStandardMaterial color="#f7f3ee" map={map} roughness={0.9} metalness={0} />
+        <meshStandardMaterial color="#e4d8cc" map={map} roughness={0.9} metalness={0} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
         <ringGeometry args={[7.2, 9.4, 64]} />
@@ -875,7 +876,7 @@ export function StageCanvas() {
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       onCreated={({ gl, camera }) => {
         camera.lookAt(0, 2.2, 0);
-        gl.setClearColor('#f6f1eb');
+        gl.setClearColor('#efe4da');
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
       }}

@@ -19,7 +19,7 @@ const COLOR_WORDS: [string, string][] = [
   ['薄荷绿', '#7ec8bc'],
   ['奶绿', '#c5e2cf'],
   ['奶白', '#f7f3ea'],
-  ['奶油', '#f4e3c8'],
+  ['奶油', '#e4c094'],
   ['火星红', '#c44536'],
   ['海盐', '#d7e6ee'],
   ['雾蓝', '#8eabbe'],
@@ -90,25 +90,25 @@ function buildSubject(subject: Subject, prompt: string): TriangleMesh[] {
   return animalParts('bear', charm, hat, scarf, flame, planetBit);
 }
 
-type Raw = { positions: number[]; indices: number[] };
+type Raw = { positions: number[]; indices: number[]; normals?: number[] };
 
 function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boolean, scarf: boolean, flame: boolean, moon: boolean): TriangleMesh[] {
-  const sphere = uvSphere(18, 24);
+  const blob = plushHalves();
   const parts: TriangleMesh[] = [
-    toMesh('body', '身体', 'body', place(sphere, [1.05, 0.82, 0.96], [0, 0.7, -0.32])),
-    toMesh('head', '头', 'head', place(sphere, [1.18, 1.05, 1.08], [0, 1.78, 0.2])),
+    meshWithNormals('body', '身体', 'body', blob.body),
+    meshWithNormals('head', '头', 'head', blob.head),
   ];
-  const shell = { c: [0, 1.78, 0.2] as [number, number, number], s: [1.18, 1.05, 1.08] as [number, number, number] };
+  const shell = HEAD;
   if (kind === 'rabbit') {
     parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
     parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.26, 0.98, 0.22], 0.16, 0.28, 0.02, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.26, 0.98, 0.22], 0.16, 0.28, 0.02, 'accent'));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.2, 1.08, 0.34], 0.15, 0.02, -0.2, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.2, 1.08, 0.34], 0.15, 0.02, -0.2, 'accent'));
   } else if (kind === 'cat') {
     parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
     parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.62, 0.86, 0.22], 0.16, 0.2, 0.02, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.62, 0.86, 0.22], 0.16, 0.2, 0.02, 'accent'));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.5, 1.02, 0.4], 0.13, 0.018, -0.12, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.5, 1.02, 0.4], 0.13, 0.018, -0.12, 'accent'));
     parts.push(toMesh('tail', '尾巴', 'tail', bentTail()));
   } else {
     parts.push(seatedDome('ear-l', '左耳', shell, [-0.92, 0.72, -0.02], 0.4, 0.3, 0.12));
@@ -127,9 +127,15 @@ function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boole
   if (hat) parts.push(toMesh('hat', '帽子', 'hat', place(uvCone(1, 0.7, 16), [0.74, 0.36, 0.74], [0, 2.7, 0.08])));
   if (scarf) parts.push(scarfMesh());
   if (flame) parts.push(toMesh('flame', '火焰', 'flame', place(uvCone(1, 0.45, 12), [0.28, 0.5, 0.28], [1.05, 1.35, 0.15])));
-  if (moon) parts.push(toMesh('moon', '星球', 'planet', place(sphere, [0.24, 0.24, 0.24], [1.2, 2.2, 0.2])));
-  if (charm) parts.push(charmLoop([0, 2.7, -0.02]));
+  if (moon) parts.push(toMesh('moon', '星球', 'planet', place(uvSphere(12, 16), [0.24, 0.24, 0.24], [1.2, 2.2, 0.2])));
+  if (charm) parts.push(charmLoop([0, 2.84, 0.04]));
   return parts;
+}
+
+function meshWithNormals(id: string, name: string, role: 'body' | 'head', raw: Raw): TriangleMesh {
+  const mesh = toMesh(id, name, role, raw);
+  if (raw.normals) mesh.normals = Float32Array.from(raw.normals);
+  return mesh;
 }
 
 function eyePair(id: string, name: string, at: [number, number, number]): TriangleMesh {
@@ -236,7 +242,129 @@ function softDome(radius: number, height: number): Raw {
 }
 
 function charmLoop(at: [number, number, number]): TriangleMesh {
-  return toMesh('loop', '挂环', 'loop', place(rotX(uvTorus(0.2, 0.038, 22, 10), Math.PI / 2), [1, 1, 1], at));
+  return toMesh('loop', '挂环', 'loop', place(arch(0.15, 0.038), [1, 1, 1], at));
+}
+
+/** Half ring opening downward, so the crown stays closed underneath. */
+function arch(radius: number, tube: number): Raw {
+  const segments = 16;
+  const sides = 10;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const u = (i / segments) * Math.PI;
+    const cx = Math.cos(u) * radius;
+    const cy = Math.sin(u) * radius;
+    for (let j = 0; j <= sides; j++) {
+      const v = (j / sides) * Math.PI * 2;
+      positions.push(cx + Math.cos(v) * Math.cos(u) * tube, cy + Math.cos(v) * Math.sin(u) * tube, Math.sin(v) * tube);
+    }
+  }
+  const row = sides + 1;
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = i * row + j;
+      const b = a + row;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return { positions, indices };
+}
+
+const BODY = { c: [0, 0.78, -0.08] as [number, number, number], s: [1.16, 1.02, 1.08] as [number, number, number] };
+const HEAD = { c: [0, 1.82, 0.16] as [number, number, number], s: [1.2, 1.08, 1.1] as [number, number, number] };
+
+function plushHalves(): { body: Raw; head: Raw } {
+  const stacks = 28;
+  const slices = 32;
+  const origin: [number, number, number] = [0, 1.22, 0.02];
+  const points: [number, number, number][] = [];
+  for (let y = 0; y <= stacks; y++) {
+    const phi = (y / stacks) * Math.PI;
+    for (let x = 0; x < slices; x++) {
+      const theta = (x / slices) * Math.PI * 2;
+      const dir: [number, number, number] = [Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)];
+      points.push(marchSurface(origin, dir));
+    }
+  }
+  let row = 0;
+  for (let y = 1; y < stacks; y++) {
+    let sum = 0;
+    for (let x = 0; x < slices; x++) sum += points[y * slices + x][1];
+    if (sum / slices < 1.32) {
+      row = y;
+      break;
+    }
+  }
+  const normals = points.map((point) => plushNormal(point));
+  const body = gridMesh(points, normals, slices, row, stacks);
+  const head = gridMesh(points, normals, slices, 0, row);
+  return { body, head };
+}
+
+function gridMesh(points: [number, number, number][], normals: [number, number, number][], slices: number, from: number, to: number): Raw {
+  const positions: number[] = [];
+  const normalValues: number[] = [];
+  const indexOf = new Map<number, number>();
+  const take = (row: number, col: number) => {
+    const key = row * slices + (col % slices);
+    const found = indexOf.get(key);
+    if (found !== undefined) return found;
+    const next = positions.length / 3;
+    indexOf.set(key, next);
+    positions.push(...points[key]);
+    normalValues.push(...normals[key]);
+    return next;
+  };
+  const indices: number[] = [];
+  for (let y = from; y < to; y++) {
+    for (let x = 0; x < slices; x++) {
+      const a = take(y, x);
+      const b = take(y, x + 1);
+      const c = take(y + 1, x);
+      const d = take(y + 1, x + 1);
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  return { positions, indices, normals: normalValues };
+}
+
+function plushNormal(point: [number, number, number]): [number, number, number] {
+  const e = 0.015;
+  const dx = plushField([point[0] + e, point[1], point[2]]) - plushField([point[0] - e, point[1], point[2]]);
+  const dy = plushField([point[0], point[1] + e, point[2]]) - plushField([point[0], point[1] - e, point[2]]);
+  const dz = plushField([point[0], point[1], point[2] + e]) - plushField([point[0], point[1], point[2] - e]);
+  const length = Math.hypot(dx, dy, dz) || 1;
+  return [dx / length, dy / length, dz / length];
+}
+
+function marchSurface(origin: [number, number, number], dir: [number, number, number]): [number, number, number] {
+  let t = 0.2;
+  let point: [number, number, number] = origin;
+  for (let i = 0; i < 18; i++) {
+    point = [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t];
+    const distance = plushField(point);
+    if (distance > -0.006 && distance < 0.01) break;
+    t += distance < 0 ? Math.max(0.015, -distance * 0.85) : -Math.min(0.08, distance);
+    if (t < 0.04) t = 0.04;
+  }
+  return point;
+}
+
+function plushField(point: [number, number, number]): number {
+  return smoothMin(sdEllipsoid(point, BODY), sdEllipsoid(point, HEAD), 0.55);
+}
+
+function sdEllipsoid(point: [number, number, number], shell: { c: [number, number, number]; s: [number, number, number] }): number {
+  const qx = (point[0] - shell.c[0]) / shell.s[0];
+  const qy = (point[1] - shell.c[1]) / shell.s[1];
+  const qz = (point[2] - shell.c[2]) / shell.s[2];
+  return (Math.hypot(qx, qy, qz) - 1) * Math.min(shell.s[0], shell.s[1], shell.s[2]);
+}
+
+function smoothMin(a: number, b: number, k: number): number {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
 }
 
 /** Wide base, soft tip. The base is meant to sit inside the head. */
@@ -272,12 +400,6 @@ function petal(width: number, height: number, depth: number): Raw {
   return { positions, indices };
 }
 
-function rotX(raw: Raw, angle: number): Raw {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return mapRaw(raw, (x, y, z) => [x, y * c - z * s, y * s + z * c]);
-}
-
 function mapRaw(raw: Raw, fn: (x: number, y: number, z: number) => [number, number, number]): Raw {
   const positions: number[] = [];
   for (let i = 0; i < raw.positions.length; i += 3) {
@@ -294,10 +416,10 @@ function bentTail(): Raw {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const lift = Math.sin(t * Math.PI);
-    const cx = 0.08 + t * 0.62;
-    const cy = 0.42 + lift * 0.62;
-    const cz = -0.78 - t * 0.42;
-    const rad = 0.3 * (1 - t * 0.42);
+    const cx = 0.55 + t * 0.85;
+    const cy = 0.72 + lift * 0.28;
+    const cz = -0.15 - t * 0.22;
+    const rad = 0.24 * (1 - t * 0.28);
     for (let j = 0; j <= sides; j++) {
       const v = (j / sides) * Math.PI * 2;
       positions.push(cx + Math.cos(v) * rad, cy + Math.sin(v) * rad * 0.82, cz);
@@ -371,8 +493,8 @@ function bagParts(ears: boolean, charm: boolean): TriangleMesh[] {
     const shell = { c: [0, 1.02, 0] as [number, number, number], s: [1.28, 1.16, 0.9] as [number, number, number] };
     parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
     parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.32, 0.96, 0.36], 0.18, 0.22, 0.0, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.32, 0.96, 0.36], 0.18, 0.22, 0.0, 'accent'));
+    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.26, 1.12, 0.5], 0.16, 0.02, -0.22, 'accent'));
+    parts.push(seatedDome('inner-r', '右耳心', shell, [0.26, 1.12, 0.5], 0.16, 0.02, -0.22, 'accent'));
   }
   if (charm) parts.push(charmLoop([0, 2.12, 0]));
   return parts;
@@ -409,7 +531,7 @@ function paint(parts: TriangleMesh[], primary: string, secondary: string, snout:
   const colors: Record<string, string> = {};
   for (const part of parts) {
     if (part.role === 'highlight') colors[part.id] = '#fffaf6';
-    else if (part.id.startsWith('inner')) colors[part.id] = snout;
+    else if (part.id.startsWith('inner')) colors[part.id] = '#f0dcc4';
     else if (part.role === 'cheek') colors[part.id] = '#f3b7ae';
     else if (part.role === 'eye') colors[part.id] = '#5c4038';
     else if (part.role === 'accent') colors[part.id] = '#c45d52';

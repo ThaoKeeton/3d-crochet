@@ -24,6 +24,7 @@ export interface TriangleMesh {
   role: PartRole;
   positions: Float32Array;
   indices: Uint32Array;
+  normals?: Float32Array;
 }
 
 interface RawMesh {
