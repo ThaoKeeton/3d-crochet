@@ -66,6 +66,7 @@ function YarnMesh({
   radial,
   uniforms,
   selected = false,
+  taper,
 }: {
   points: YarnPoint[];
   color: string;
@@ -73,8 +74,9 @@ function YarnMesh({
   radial: number;
   uniforms?: YarnUniforms;
   selected?: boolean;
+  taper?: (t: number) => number;
 }) {
-  const geometry = useMemo(() => yarnGeometry(points, radius, radial), [points, radius, radial]);
+  const geometry = useMemo(() => yarnGeometry(points, radius, radial, taper), [points, radius, radial, taper]);
   const material = useMemo(() => createYarnMaterial(color, uniforms), [color, uniforms]);
   const goalColor = useRef(new THREE.Color(color));
   useEffect(() => {
@@ -316,25 +318,113 @@ function SculptBody({ world, radial }: { world: Extract<World, { kind: 'sculpt' 
     return (
       <group>
         {world.yarns.map((yarn) => (
-          <YarnMesh key={yarn.id} points={graphPoints(yarn.graph.samples)} color={yarn.color} radius={Math.max(0.1, world.yarnMm / 14)} radial={Math.max(8, radial - 4)} />
+          <YarnMesh
+            key={yarn.id}
+            points={graphPoints(yarn.graph.samples)}
+            color={yarn.color}
+            radius={Math.max(0.1, world.yarnMm / 14)}
+            radial={Math.max(8, radial - 4)}
+            taper={yarn.id === 'tail' ? (t) => 1.2 * (1 - t * 0.68) : undefined}
+          />
         ))}
       </group>
     );
   }
+  const head = world.parts.find((part) => part.role === 'head');
+  const body = world.parts.find((part) => part.role === 'body');
+  const united = head && body && (world.colors[head.id] || '') === (world.colors[body.id] || '');
   return (
     <group scale={world.sizeCm}>
-      {world.parts.map((part, index) => (
-        <SculptPart
-          key={part.id}
-          part={part}
-          color={world.colors[part.id] || '#c4624a'}
-          selected={world.selected === part.id}
-          bias={depthBias(part.role, index)}
-          onPick={() => setSelected(part.role === 'highlight' ? part.id.replace('glint', 'eye') : part.id)}
-        />
-      ))}
+      {united && <UnitedPlush head={head} body={body} color={world.colors[body.id] || '#c4624a'} selected={world.selected} onPick={setSelected} />}
+      {world.parts.map((part, index) =>
+        united && (part.role === 'head' || part.role === 'body') ? null : (
+          <SculptPart
+            key={part.id}
+            part={part}
+            color={world.colors[part.id] || '#c4624a'}
+            selected={world.selected === part.id}
+            bias={depthBias(part.role, index)}
+            onPick={() => setSelected(part.role === 'highlight' ? part.id.replace('glint', 'eye') : part.id)}
+          />
+        ),
+      )}
     </group>
   );
+}
+
+function UnitedPlush({
+  head,
+  body,
+  color,
+  selected,
+  onPick,
+}: {
+  head: TriangleMesh;
+  body: TriangleMesh;
+  color: string;
+  selected: string | null;
+  onPick: (id: string) => void;
+}) {
+  const geometry = useMemo(() => weldMeshes(head, body), [head, body]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const seam = useMemo(() => {
+    let min = Infinity;
+    for (let i = 1; i < head.positions.length; i += 3) min = Math.min(min, head.positions[i]);
+    return min;
+  }, [head]);
+  return (
+    <mesh
+      geometry={geometry}
+      castShadow
+      onClick={(event) => {
+        event.stopPropagation();
+        const local = event.object.worldToLocal(event.point.clone());
+        onPick(local.y >= seam ? head.id : body.id);
+      }}
+    >
+      <meshPhysicalMaterial
+        color={color}
+        roughness={0.92}
+        metalness={0}
+        sheen={0.48}
+        sheenRoughness={0.55}
+        sheenColor="#fff7f2"
+        emissive={selected === head.id || selected === body.id ? '#c48b7c' : '#000000'}
+        emissiveIntensity={selected === head.id || selected === body.id ? 0.16 : 0}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function weldMeshes(head: TriangleMesh, body: TriangleMesh): THREE.BufferGeometry {
+  const keyOf = (x: number, y: number, z: number) => `${Math.round(x * 4000)},${Math.round(y * 4000)},${Math.round(z * 4000)}`;
+  const map = new Map<string, number>();
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (part: TriangleMesh) => {
+    const remap: number[] = [];
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const key = keyOf(part.positions[i], part.positions[i + 1], part.positions[i + 2]);
+      const found = map.get(key);
+      if (found !== undefined) {
+        remap.push(found);
+        continue;
+      }
+      const next = positions.length / 3;
+      map.set(key, next);
+      positions.push(part.positions[i], part.positions[i + 1], part.positions[i + 2]);
+      remap.push(next);
+    }
+    for (let i = 0; i < part.indices.length; i++) indices.push(remap[part.indices[i]]);
+  };
+  add(head);
+  add(body);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function depthBias(role: TriangleMesh['role'], index: number): number {

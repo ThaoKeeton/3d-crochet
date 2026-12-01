@@ -8,7 +8,7 @@ export interface YarnPoint {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function yarnGeometry(points: YarnPoint[], radius: number, radial: number): THREE.BufferGeometry {
+export function yarnGeometry(points: YarnPoint[], radius: number, radial: number, taper?: (t: number) => number): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   const rough = lengthOf(points);
   let spacing = radial >= 16 ? 0.038 : 0.07;
@@ -33,7 +33,7 @@ export function yarnGeometry(points: YarnPoint[], radius: number, radial: number
     center.set(p.p[0], p.p[1], p.p[2]);
     normal.copy(frames[i].normal);
     binormal.copy(frames[i].binormal);
-    const rr = radius * (1 + 0.018 * Math.sin(arc[i] * 3.1));
+    const rr = radius * (taper ? taper(n === 1 ? 0 : i / (n - 1)) : 1) * (1 + 0.018 * Math.sin(arc[i] * 3.1));
     for (let j = 0; j < radial; j++) {
       const a = (j / radial) * Math.PI * 2;
       const ca = Math.cos(a);

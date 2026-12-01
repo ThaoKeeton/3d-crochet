@@ -100,22 +100,18 @@ function animalParts(kind: 'bear' | 'rabbit' | 'cat', charm: boolean, hat: boole
   ];
   const shell = HEAD;
   if (kind === 'rabbit') {
-    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
-    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.2, 1.08, 0.34], 0.15, 0.02, -0.2, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.2, 1.08, 0.34], 0.15, 0.02, -0.2, 'accent'));
+    parts.push(...seatedPetal('ear-l', '左耳', 'ear', shell, [-0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16, { id: 'inner-l', name: '左耳心' }));
+    parts.push(...seatedPetal('ear-r', '右耳', 'ear', shell, [0.34, 0.92, 0.02], 0.4, 1.15, 0.15, 0.16, { id: 'inner-r', name: '右耳心' }));
   } else if (kind === 'cat') {
-    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
-    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.5, 1.02, 0.4], 0.13, 0.018, -0.12, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.5, 1.02, 0.4], 0.13, 0.018, -0.12, 'accent'));
+    parts.push(...seatedPetal('ear-l', '左耳', 'ear', shell, [-0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1, { id: 'inner-l', name: '左耳心' }));
+    parts.push(...seatedPetal('ear-r', '右耳', 'ear', shell, [0.78, 0.78, 0.04], 0.46, 0.62, 0.16, 0.1, { id: 'inner-r', name: '右耳心' }));
     parts.push(toMesh('tail', '尾巴', 'tail', bentTail()));
   } else {
     parts.push(seatedDome('ear-l', '左耳', shell, [-0.92, 0.72, -0.02], 0.4, 0.3, 0.12));
     parts.push(seatedDome('ear-r', '右耳', shell, [0.92, 0.72, -0.02], 0.4, 0.3, 0.12));
   }
-  parts.push(toMesh('snout', '鼻子', 'snout', place(uvSphere(12, 16), [0.22, 0.14, 0.14], [0, 1.58, 1.24])));
-  parts.push(toMesh('mouth', '嘴', 'accent', place(uvSphere(8, 10), [0.065, 0.036, 0.04], [0, 1.42, 1.32])));
+  parts.push(toMesh('snout', '鼻子', 'snout', place(mapRaw(uvSphere(14, 18), (x, y, z) => [y, x, z]), [0.2, 0.13, 0.12], [0, 1.5, 1.22])));
+  parts.push(toMesh('mouth', '嘴', 'accent', place(uvSphere(8, 10), [0.05, 0.028, 0.03], [0, 1.3, 1.16])));
   parts.push(cheek('cheek-l', '左腮红', [-0.55, 1.52, 1.1]));
   parts.push(cheek('cheek-r', '右腮红', [0.55, 1.52, 1.1]));
   const eyeL: [number, number, number] = [-0.36, 1.96, 1.26];
@@ -175,13 +171,43 @@ function seatedPetal(
   height: number,
   depth: number,
   sink: number,
-): TriangleMesh {
+  inset?: { id: string; name: string },
+): TriangleMesh[] {
   const { at, normal } = shellPoint(shell, dir);
   const lifted: [number, number, number] = [normal[0] * 0.35, normal[1] * 0.35 + 0.9, normal[2] * 0.35];
   const len = Math.hypot(lifted[0], lifted[1], lifted[2]) || 1;
   const axis: [number, number, number] = [lifted[0] / len, lifted[1] / len, lifted[2] / len];
   const origin: [number, number, number] = [at[0] - axis[0] * sink, at[1] - axis[1] * sink, at[2] - axis[2] * sink];
-  return toMesh(id, name, role, aimY(petal(width, height, depth), axis, origin));
+  const outer = aimY(petal(width, height, depth), axis, origin);
+  const meshes = [toMesh(id, name, role, outer)];
+  if (inset) meshes.push(insetEar(outer, inset.id, inset.name));
+  return meshes;
+}
+
+function insetEar(outer: Raw, id: string, name: string): TriangleMesh {
+  let cx = 0;
+  let cy = 0;
+  let cz = 0;
+  const count = outer.positions.length / 3;
+  for (let i = 0; i < outer.positions.length; i += 3) {
+    cx += outer.positions[i];
+    cy += outer.positions[i + 1];
+    cz += outer.positions[i + 2];
+  }
+  cx /= count;
+  cy /= count;
+  cz /= count;
+  const front: [number, number, number] = [0, 0.08, 1];
+  const fl = Math.hypot(front[0], front[1], front[2]);
+  const positions: number[] = [];
+  for (let i = 0; i < outer.positions.length; i += 3) {
+    positions.push(
+      cx + (outer.positions[i] - cx) * 0.5 + (front[0] / fl) * 0.018,
+      cy + (outer.positions[i + 1] - cy) * 0.5 + (front[1] / fl) * 0.018,
+      cz + (outer.positions[i + 2] - cz) * 0.5 + (front[2] / fl) * 0.018,
+    );
+  }
+  return toMesh(id, name, 'accent', { positions, indices: outer.indices.slice() });
 }
 
 function shellPoint(shell: { c: [number, number, number]; s: [number, number, number] }, dir: [number, number, number]) {
@@ -297,12 +323,21 @@ function plushHalves(): { body: Raw; head: Raw } {
     }
   }
   const normals = points.map((point) => plushNormal(point));
-  const body = gridMesh(points, normals, slices, row, stacks);
-  const head = gridMesh(points, normals, slices, 0, row);
+  const body = gridMesh(points, normals, slices, row, stacks, origin, false, true);
+  const head = gridMesh(points, normals, slices, 0, row, origin, true, false);
   return { body, head };
 }
 
-function gridMesh(points: [number, number, number][], normals: [number, number, number][], slices: number, from: number, to: number): Raw {
+function gridMesh(
+  points: [number, number, number][],
+  normals: [number, number, number][],
+  slices: number,
+  from: number,
+  to: number,
+  origin: [number, number, number],
+  capNorth: boolean,
+  capSouth: boolean,
+): Raw {
   const positions: number[] = [];
   const normalValues: number[] = [];
   const indexOf = new Map<number, number>();
@@ -316,6 +351,7 @@ function gridMesh(points: [number, number, number][], normals: [number, number, 
     normalValues.push(...normals[key]);
     return next;
   };
+  const ring: number[][] = [];
   const indices: number[] = [];
   for (let y = from; y < to; y++) {
     for (let x = 0; x < slices; x++) {
@@ -323,9 +359,28 @@ function gridMesh(points: [number, number, number][], normals: [number, number, 
       const b = take(y, x + 1);
       const c = take(y + 1, x);
       const d = take(y + 1, x + 1);
+      if (!ring[y]) ring[y] = [];
+      if (!ring[y + 1]) ring[y + 1] = [];
+      ring[y][x] = a;
+      ring[y][(x + 1) % slices] = b;
+      ring[y + 1][x] = c;
+      ring[y + 1][(x + 1) % slices] = d;
       indices.push(a, b, c, b, d, c);
     }
   }
+  const cap = (dir: [number, number, number], row: number, flip: boolean) => {
+    const center = marchSurface(origin, dir);
+    const index = positions.length / 3;
+    positions.push(...center);
+    normalValues.push(...plushNormal(center));
+    for (let x = 0; x < slices; x++) {
+      const left = ring[row][x];
+      const right = ring[row][(x + 1) % slices];
+      indices.push(index, ...(flip ? [left, right] : [right, left]));
+    }
+  };
+  if (capNorth) cap([0, 1, 0], from, false);
+  if (capSouth) cap([0, -1, 0], to, true);
   return { positions, indices, normals: normalValues };
 }
 
@@ -491,10 +546,8 @@ function bagParts(ears: boolean, charm: boolean): TriangleMesh[] {
   ];
   if (ears) {
     const shell = { c: [0, 1.02, 0] as [number, number, number], s: [1.28, 1.16, 0.9] as [number, number, number] };
-    parts.push(seatedPetal('ear-l', '左耳', 'ear', shell, [-0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
-    parts.push(seatedPetal('ear-r', '右耳', 'ear', shell, [0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14));
-    parts.push(seatedDome('inner-l', '左耳心', shell, [-0.26, 1.12, 0.5], 0.16, 0.02, -0.22, 'accent'));
-    parts.push(seatedDome('inner-r', '右耳心', shell, [0.26, 1.12, 0.5], 0.16, 0.02, -0.22, 'accent'));
+    parts.push(...seatedPetal('ear-l', '左耳', 'ear', shell, [-0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14, { id: 'inner-l', name: '左耳心' }));
+    parts.push(...seatedPetal('ear-r', '右耳', 'ear', shell, [0.42, 0.92, 0.18], 0.52, 0.92, 0.16, 0.14, { id: 'inner-r', name: '右耳心' }));
   }
   if (charm) parts.push(charmLoop([0, 2.12, 0]));
   return parts;

@@ -45,7 +45,7 @@ export function uvSphere(stacks = 12, slices = 16): RawMesh {
   const south = positions.length / 3;
   positions.push(0, -1, 0);
   const ring = (y: number) => 1 + (y - 1) * slices;
-  for (let x = 0; x < slices; x++) indices.push(0, ring(1) + ((x + 1) % slices), ring(1) + x);
+  for (let x = 0; x < slices; x++) indices.push(0, ring(1) + x, ring(1) + ((x + 1) % slices));
   for (let y = 1; y < stacks - 1; y++) {
     for (let x = 0; x < slices; x++) {
       const a = ring(y) + x;
@@ -56,7 +56,7 @@ export function uvSphere(stacks = 12, slices = 16): RawMesh {
     }
   }
   const last = ring(stacks - 1);
-  for (let x = 0; x < slices; x++) indices.push(last + x, south, last + ((x + 1) % slices));
+  for (let x = 0; x < slices; x++) indices.push(last + ((x + 1) % slices), south, last + x);
   return { positions, indices };
 }
 

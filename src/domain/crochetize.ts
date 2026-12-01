@@ -207,16 +207,27 @@ function badgeGraph(part: TriangleMesh): Graph {
   return roundPatch(part.id, add(center, scale(normal, part.role === 'eye' ? 0.62 : 0.48)), normal, frame, rings);
 }
 
-function roundPatch(id: string, center: Vec3, normal: Vec3, frame: { u: Vec3; v: Vec3 }, rings: number[][]): Graph {
+function roundPatch(id: string, center: Vec3, _normal: Vec3, frame: { u: Vec3; v: Vec3 }, rings: number[][]): Graph {
+  const radiusU = rings[rings.length - 1][0];
+  const radiusV = rings[rings.length - 1][1];
+  const pointed = radiusV > radiusU * 1.2;
+  const gap = 0.22;
+  const count = Math.max(5, Math.round((radiusV * 2) / gap));
   const builder = new GraphBuilder();
-  rings.forEach((ringSize, index) => {
-    const pos = add(center, scale(normal, 0.02));
+  let round = 0;
+  for (let i = 0; i <= count; i++) {
+    const t = -1 + (2 * i) / count;
+    const span = pointed ? Math.max(0, 0.15 + 0.85 * (1 - (t + 1) / 2) ** 0.75) : Math.sqrt(Math.max(0, 1 - t * t));
+    const half = radiusU * span;
+    if (half < 0.08) continue;
+    const origin = add(center, scale(frame.v, t * radiusV));
     builder.stitch({
       kind: 'sc',
-      round: index,
-      parts: [{ beat: 'loop', points: ellipse(pos, frame.u, frame.v, ringSize[0], ringSize[1], 24) }],
+      round,
+      parts: [{ beat: 'loop', points: [add(origin, scale(frame.u, -half)), add(origin, scale(frame.u, half))] }],
     });
-  });
+    round += 1;
+  }
   return builder.finish(`yarn-${id}`);
 }
 
@@ -232,20 +243,16 @@ function tailGraph(part: TriangleMesh): Graph {
   const tip = startOut < endOut ? end : start;
   const dir = norm(sub(tip, root));
   const length = len(sub(tip, root));
-  const frame = stableFrame(dir);
   const builder = new GraphBuilder();
-  const rounds = 10;
-  for (let i = 3; i <= rounds; i++) {
-    const t = i / rounds;
-    const extra = t > 0.78 ? (t - 0.78) * 0.8 : 0;
-    const center = add(root, scale(dir, length * t + extra));
-    const radius = 0.48 * (1 - t * 0.22);
-    builder.stitch({
-      kind: 'sc',
-      round: i,
-      parts: [{ beat: 'loop', points: ring(center, frame.u, frame.v, radius, 18) }],
-    });
+  const points: Vec3[] = [];
+  const steps = 26;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const center = add(root, scale(dir, length * (0.05 + t * 1.2)));
+    center[1] += Math.sin(t * Math.PI) * 0.28;
+    points.push(center);
   }
+  builder.stitch({ kind: 'sc', round: 0, parts: [{ beat: 'loop', points }] });
   return builder.finish(`yarn-${part.id}`);
 }
 
@@ -263,19 +270,6 @@ function spineGraph(part: TriangleMesh, lift: Vec3 = [0, 0, 0]): Graph {
   const builder = new GraphBuilder();
   builder.stitch({ kind: 'sc', round: 0, parts: [{ beat: 'loop', points }] });
   return builder.finish(`yarn-${part.id}`);
-}
-
-function ring(center: Vec3, axisU: Vec3, axisV: Vec3, radius: number, steps: number): Vec3[] {
-  return ellipse(center, axisU, axisV, radius, radius, steps);
-}
-
-function ellipse(center: Vec3, axisU: Vec3, axisV: Vec3, radiusU: number, radiusV: number, steps: number): Vec3[] {
-  const points: Vec3[] = [];
-  for (let s = 0; s <= steps; s++) {
-    const angle = (s / steps) * Math.PI * 2;
-    points.push(add(center, add(scale(axisU, Math.cos(angle) * radiusU), scale(axisV, Math.sin(angle) * radiusV))));
-  }
-  return points;
 }
 
 function extentOf(part: TriangleMesh): Vec3 {
